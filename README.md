@@ -38,6 +38,42 @@ Before any task starts, the plan is checked for missing tasks and for loops:
 
 ![Code: the plan check in execute.workflow.js](assets/code.png)
 
+<details>
+<summary>Show the code to copy</summary>
+
+Lines 87 to 112 of [`plugins/patimakorn/workflows/execute.workflow.js`](plugins/patimakorn/workflows/execute.workflow.js):
+
+```js
+// Validate the dependency graph before dispatching anything. A cycle would otherwise
+// recurse forever, and an unknown blocker would silently strand a task.
+const unknown = []
+for (const t of TASKS) {
+  for (const b of t.blockedBy || []) {
+    if (!byId.has(String(b))) unknown.push('#' + t.id + ' -> #' + b)
+  }
+}
+if (unknown.length) {
+  throw new Error('anvil-execute: blocked-by names tasks that were not passed in: ' + unknown.join(', ') + '. Pass the whole plan, or resolve the blocker first.')
+}
+
+const WHITE = 0, GREY = 1, BLACK = 2
+const mark = new Map(TASKS.map(t => [String(t.id), WHITE]))
+const cycle = []
+function visit(id, trail) {
+  if (mark.get(id) === BLACK) return
+  if (mark.get(id) === GREY) { cycle.push(trail.concat(id).join(' -> ')); return }
+  mark.set(id, GREY)
+  for (const b of byId.get(id).blockedBy || []) visit(String(b), trail.concat(id))
+  mark.set(id, BLACK)
+}
+for (const t of TASKS) visit(String(t.id), [])
+if (cycle.length) {
+  throw new Error('anvil-execute: the plan\'s blocked-by fields form a cycle: ' + cycle.join('; ') + '. No task in a cycle can ever start.')
+}
+```
+
+</details>
+
 ## Plugins
 
 ### `patimakorn` — `anvil`, one command for a large piece of work

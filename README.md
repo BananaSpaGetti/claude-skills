@@ -27,6 +27,17 @@ start, so restart Claude Code afterwards.
 A plugin command is addressed as `<plugin>:<command>`, so the command below is
 `/patimakorn:anvil`. A bare `/anvil` does not resolve to it.
 
+## How it fits together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.png">
+  <img alt="Architecture: in the patimakorn plugin, anvil uses the orient, research and execute scripts, and execute starts one executor per task; council, game-save-re, caveman and engineering-kit are separate plugins" src="assets/architecture-light.png">
+</picture>
+
+Before any task starts, the plan is checked for missing tasks and for loops:
+
+![Code: the plan check in execute.workflow.js](assets/code.png)
+
 ## Plugins
 
 ### `patimakorn` — `anvil`, one command for a large piece of work
